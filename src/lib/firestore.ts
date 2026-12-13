@@ -7,10 +7,18 @@ import { db } from './firebase';
 import { syncEventToMongoDB, syncPickupToMongoDB, updatePickupStatusInMongoDB } from './api';
 import type { UserProfile, Event, PickupRequest, WastePrediction, ImpactRecord, Notification } from '../types';
 
+function requireDb() {
+  if (!db) {
+    throw Object.assign(new Error('Firebase Firestore is not configured.'), { code: 'permission-denied' });
+  }
+  return db;
+}
+
 // ─── Users ────────────────────────────────────────────────────────────────────
 
 export async function createUserProfile(profile: Omit<UserProfile, 'createdAt' | 'updatedAt'>): Promise<void> {
-  const ref = doc(db, 'users', profile.uid);
+  const firestore = requireDb();
+  const ref = doc(firestore, 'users', profile.uid);
   const snap = await getDoc(ref);
   if (!snap.exists()) {
     await setDoc(ref, {
@@ -22,12 +30,13 @@ export async function createUserProfile(profile: Omit<UserProfile, 'createdAt' |
 }
 
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
+  if (!db) return null;
   const snap = await getDoc(doc(db, 'users', uid));
   return snap.exists() ? (snap.data() as UserProfile) : null;
 }
 
 export async function updateUserProfile(uid: string, data: Partial<UserProfile>): Promise<void> {
-  await updateDoc(doc(db, 'users', uid), { ...data, updatedAt: serverTimestamp() });
+  await updateDoc(doc(requireDb(), 'users', uid), { ...data, updatedAt: serverTimestamp() });
 }
 
 export async function setUserRole(uid: string, role: 'ORGANIZER' | 'RECOVERY_PARTNER'): Promise<void> {
@@ -44,7 +53,7 @@ export async function setUserRole(uid: string, role: 'ORGANIZER' | 'RECOVERY_PAR
 
 export async function createEvent(event: Omit<Event, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
   syncEventToMongoDB(event);
-  const ref = await addDoc(collection(db, 'events'), {
+  const ref = await addDoc(collection(requireDb(), 'events'), {
     ...event,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -53,6 +62,7 @@ export async function createEvent(event: Omit<Event, 'id' | 'createdAt' | 'updat
 }
 
 export async function getEventsByOrganizer(organizerUid: string): Promise<Event[]> {
+  if (!db) return [];
   const q = query(
     collection(db, 'events'),
     where('organizerUid', '==', organizerUid),
@@ -63,18 +73,19 @@ export async function getEventsByOrganizer(organizerUid: string): Promise<Event[
 }
 
 export async function getEvent(eventId: string): Promise<Event | null> {
+  if (!db) return null;
   const snap = await getDoc(doc(db, 'events', eventId));
   return snap.exists() ? { id: snap.id, ...snap.data() } as Event : null;
 }
 
 export async function updateEvent(eventId: string, data: Partial<Event>): Promise<void> {
-  await updateDoc(doc(db, 'events', eventId), { ...data, updatedAt: serverTimestamp() });
+  await updateDoc(doc(requireDb(), 'events', eventId), { ...data, updatedAt: serverTimestamp() });
 }
 
 // ─── Waste Predictions ────────────────────────────────────────────────────────
 
 export async function saveWastePrediction(prediction: Omit<WastePrediction, 'id' | 'createdAt'>): Promise<string> {
-  const ref = await addDoc(collection(db, 'waste_predictions'), {
+  const ref = await addDoc(collection(requireDb(), 'waste_predictions'), {
     ...prediction,
     createdAt: serverTimestamp(),
   });
@@ -82,6 +93,7 @@ export async function saveWastePrediction(prediction: Omit<WastePrediction, 'id'
 }
 
 export async function getPredictionsByUser(uid: string): Promise<WastePrediction[]> {
+  if (!db) return [];
   const q = query(
     collection(db, 'waste_predictions'),
     where('uid', '==', uid),
@@ -95,12 +107,13 @@ export async function getPredictionsByUser(uid: string): Promise<WastePrediction
 // ─── Recovery Partners ────────────────────────────────────────────────────────
 
 export async function getRecoveryPartners(): Promise<any[]> {
+  if (!db) return [];
   const snap = await getDocs(collection(db, 'recovery_partners'));
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 
 export async function upsertRecoveryPartner(uid: string, data: any): Promise<void> {
-  await setDoc(doc(db, 'recovery_partners', uid), {
+  await setDoc(doc(requireDb(), 'recovery_partners', uid), {
     ...data,
     updatedAt: serverTimestamp(),
   }, { merge: true });
@@ -110,14 +123,15 @@ export async function upsertRecoveryPartner(uid: string, data: any): Promise<voi
 
 export async function createPickupRequest(req: Omit<PickupRequest, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
   syncPickupToMongoDB(req);
-  const ref = await addDoc(collection(db, 'pickup_requests'), {
+  const firestore = requireDb();
+  const ref = await addDoc(collection(firestore, 'pickup_requests'), {
     ...req,
     status: 'PENDING',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
   // status history
-  await addDoc(collection(db, 'pickup_status_history'), {
+  await addDoc(collection(firestore, 'pickup_status_history'), {
     pickupRequestId: ref.id,
     status: 'PENDING',
     changedAt: serverTimestamp(),
@@ -127,6 +141,7 @@ export async function createPickupRequest(req: Omit<PickupRequest, 'id' | 'creat
 }
 
 export async function getPickupRequestsByOrganizer(uid: string): Promise<PickupRequest[]> {
+  if (!db) return [];
   const q = query(
     collection(db, 'pickup_requests'),
     where('organizerUid', '==', uid),
@@ -137,6 +152,7 @@ export async function getPickupRequestsByOrganizer(uid: string): Promise<PickupR
 }
 
 export async function getPickupRequestsByPartner(uid: string): Promise<PickupRequest[]> {
+  if (!db) return [];
   const q = query(
     collection(db, 'pickup_requests'),
     where('partnerUid', '==', uid),
@@ -148,11 +164,12 @@ export async function getPickupRequestsByPartner(uid: string): Promise<PickupReq
 
 export async function updatePickupStatus(requestId: string, status: string, changedBy: string): Promise<void> {
   updatePickupStatusInMongoDB(requestId, status);
-  await updateDoc(doc(db, 'pickup_requests', requestId), {
+  const firestore = requireDb();
+  await updateDoc(doc(firestore, 'pickup_requests', requestId), {
     status,
     updatedAt: serverTimestamp(),
   });
-  await addDoc(collection(db, 'pickup_status_history'), {
+  await addDoc(collection(firestore, 'pickup_status_history'), {
     pickupRequestId: requestId,
     status,
     changedAt: serverTimestamp(),
@@ -163,13 +180,14 @@ export async function updatePickupStatus(requestId: string, status: string, chan
 // ─── Impact Records ───────────────────────────────────────────────────────────
 
 export async function saveImpactRecord(record: Omit<ImpactRecord, 'id' | 'createdAt'>): Promise<void> {
-  await addDoc(collection(db, 'impact_records'), {
+  await addDoc(collection(requireDb(), 'impact_records'), {
     ...record,
     createdAt: serverTimestamp(),
   });
 }
 
 export async function getImpactByUser(uid: string): Promise<ImpactRecord[]> {
+  if (!db) return [];
   const q = query(
     collection(db, 'impact_records'),
     where('uid', '==', uid),
@@ -182,6 +200,7 @@ export async function getImpactByUser(uid: string): Promise<ImpactRecord[]> {
 // ─── Notifications ────────────────────────────────────────────────────────────
 
 export async function getNotifications(uid: string): Promise<Notification[]> {
+  if (!db) return [];
   const q = query(
     collection(db, 'notifications'),
     where('uid', '==', uid),
@@ -193,13 +212,13 @@ export async function getNotifications(uid: string): Promise<Notification[]> {
 }
 
 export async function markNotificationRead(notifId: string): Promise<void> {
-  await updateDoc(doc(db, 'notifications', notifId), { read: true });
+  await updateDoc(doc(requireDb(), 'notifications', notifId), { read: true });
 }
 
 // ─── Chat Sessions ────────────────────────────────────────────────────────────
 
 export async function createChatSession(uid: string): Promise<string> {
-  const ref = await addDoc(collection(db, 'chat_sessions'), {
+  const ref = await addDoc(collection(requireDb(), 'chat_sessions'), {
     uid,
     createdAt: serverTimestamp(),
   });
@@ -207,7 +226,7 @@ export async function createChatSession(uid: string): Promise<string> {
 }
 
 export async function saveChatMessage(sessionId: string, message: { role: string; content: string; uid: string }): Promise<void> {
-  await addDoc(collection(db, 'chat_messages'), {
+  await addDoc(collection(requireDb(), 'chat_messages'), {
     ...message,
     sessionId,
     createdAt: serverTimestamp(),

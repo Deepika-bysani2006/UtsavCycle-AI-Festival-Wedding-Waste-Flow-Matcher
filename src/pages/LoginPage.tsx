@@ -27,6 +27,7 @@ function getFirebaseError(code: string): string {
     'auth/popup-blocked': 'Sign-in popup was blocked by browser. Please enable popups.',
     'auth/unauthorized-domain': 'This domain (utsavai-beta.vercel.app) is not authorized in Firebase. Add it in Firebase Console -> Authentication -> Settings -> Authorized Domains.',
     'auth/operation-not-allowed': 'Google Sign-In is not enabled in Firebase Console. Enable it in Authentication -> Sign-in method.',
+    'auth/configuration-not-found': 'Firebase environment variables (VITE_FIREBASE_API_KEY, etc.) are not set in this deployment.',
     'auth/invalid-credential': 'Invalid email or password.',
   };
   return errors[code] || `Authentication error (${code || 'unknown'}). Please check your Firebase settings.`;

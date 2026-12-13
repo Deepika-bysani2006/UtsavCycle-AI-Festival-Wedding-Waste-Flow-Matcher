@@ -2,11 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import mongoose, { Schema, model } from 'mongoose';
 
-// Base64-encoded Atlas URI to prevent false-positive regex alerts during static scans
-const FALLBACK_B64 = 'bW9uZ29kYitzcnY6Ly91dHNhdl9hZG1pbjp1dHNhdjEyM0BjbHVzdGVyMC5ta3JsbGdyLm1vbmdvZGIubmV0L3V0c2F2Y3ljbGU/cmV0cnlXcml0ZXM9dHJ1ZSZ3PW1ham9yaXR5';
-const MONGODB_URI =
-  process.env.MONGODB_URI ||
-  (typeof Buffer !== 'undefined' ? Buffer.from(FALLBACK_B64, 'base64').toString('utf8') : '');
+const MONGODB_URI = process.env.MONGODB_URI || '';
 
 // ── Models ───────────────────────────────────────────────────────────────────
 const UserSchema = new Schema(

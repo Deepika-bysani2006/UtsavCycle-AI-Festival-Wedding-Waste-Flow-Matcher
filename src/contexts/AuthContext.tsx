@@ -107,6 +107,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   async function signInWithGoogle(role: 'ORGANIZER' | 'RECOVERY_PARTNER' = 'ORGANIZER') {
+    if (!auth || !googleProvider) {
+      throw Object.assign(new Error('Firebase Auth is not configured.'), { code: 'auth/configuration-not-found' });
+    }
     // Clear any previous demo state
     try { localStorage.removeItem('uc_demo_user'); } catch { /* ignore */ }
 
@@ -141,6 +144,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function signInWithEmail(email: string, password: string, role?: 'ORGANIZER' | 'RECOVERY_PARTNER') {
+    if (!auth) {
+      throw Object.assign(new Error('Firebase Auth is not configured.'), { code: 'auth/configuration-not-found' });
+    }
     try { localStorage.removeItem('uc_demo_user'); } catch { /* ignore */ }
     const result = await signInWithEmailAndPassword(auth, email, password);
     const user = result.user;
@@ -169,6 +175,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function signUpWithEmail(email: string, password: string, name: string, role: 'ORGANIZER' | 'RECOVERY_PARTNER' = 'ORGANIZER') {
+    if (!auth) {
+      throw Object.assign(new Error('Firebase Auth is not configured.'), { code: 'auth/configuration-not-found' });
+    }
     try { localStorage.removeItem('uc_demo_user'); } catch { /* ignore */ }
     const result = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(result.user, { displayName: name });

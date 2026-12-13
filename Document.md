@@ -308,11 +308,11 @@ cd ..
 Create `.env` in the root folder:
 ```env
 VITE_FIREBASE_API_KEY=your_firebase_api_key
-VITE_FIREBASE_AUTH_DOMAIN=utsavcycle-ai.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=utsavcycle-ai
-VITE_FIREBASE_STORAGE_BUCKET=utsavcycle-ai.firebasestorage.app
-VITE_FIREBASE_MESSAGING_SENDER_ID=933714199865
-VITE_FIREBASE_APP_ID=1:933714199865:web:0296a95d681087390414e8
+VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
+VITE_FIREBASE_APP_ID=your_firebase_app_id
 VITE_API_URL=http://localhost:3001
 ```
 
@@ -337,9 +337,9 @@ npm run dev
 To inspect live data visually:
 
 1. Download and open [MongoDB Compass](https://www.mongodb.com/try/download/compass).
-2. Connect with your connection string:
+2. Connect with your MongoDB Atlas connection string:
    ```text
-   mongodb+srv://utsav_admin:<password>@cluster0.mkrllgr.mongodb.net/
+   mongodb+srv://<username>:<password>@<cluster>.mongodb.net/
    ```
 3. Open the **`utsavcycle`** database in the left sidebar.
 4. Select any collection to view, edit, or filter records:
@@ -382,7 +382,7 @@ The project is configured for single-command Git-based continuous deployment on 
 
 1. **Zero Secret Leakage in Source Code**:
    - Neither `.env` nor `server/.env` are tracked by Git (enforced by `.gitignore`).
-   - Client-side fallback identifiers use base64 obfuscation to prevent false-positive GitHub Secret Scanning alerts.
+   - All API keys, database connection URIs, and Firebase identifiers are loaded exclusively via environment variables (`process.env` / `import.meta.env`) with no hardcoded or encoded credentials in the repository.
 2. **AI Input Sanitization**:
    - The `/api/chat` endpoint strips potential credential keywords (`api_key`, `secret`, `password`, `token`) from prompt payloads before forwarding to the LLM.
 3. **Database Access Restriction**:

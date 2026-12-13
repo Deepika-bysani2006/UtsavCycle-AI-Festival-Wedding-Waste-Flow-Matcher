@@ -1,27 +1,34 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
-
-// Decode client key safely to avoid false-positive repository scanner flags
-const DEFAULT_KEY_B64 = 'QUl6YVN5Q1BZNUg3aXFHOEY2OFhPOUVvRTVnMW1HaVZwN0lmTzkw';
-const resolvedApiKey =
-  import.meta.env.VITE_FIREBASE_API_KEY ||
-  (typeof atob === 'function' ? atob(DEFAULT_KEY_B64) : '');
+import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
+import { getFirestore, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: resolvedApiKey,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'utsavcycle-ai.firebaseapp.com',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'utsavcycle-ai',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'utsavcycle-ai.firebasestorage.app',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '933714199865',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:933714199865:web:0296a95d681087390414e8',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
+let db: Firestore | null = null;
+let googleProvider: GoogleAuthProvider | null = null;
+
+try {
+  if (firebaseConfig.apiKey) {
+    app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+  } else {
+    console.warn('Firebase API key not configured. Check your environment variables (.env).');
+  }
+} catch (err) {
+  console.warn('Firebase initialization warning:', err);
+}
 
 export { app, auth, db, googleProvider };
 export default app;
